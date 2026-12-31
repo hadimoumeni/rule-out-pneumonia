@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Data and model weights are never committed
+data/
+*.npz
+*.pt
+*.pth
+*.ckpt
+checkpoints/
+runs/
+
+# Generated study outputs
+reports/*
+!reports/.gitkeep
+
+.DS_Store
