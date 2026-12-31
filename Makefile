@@ -1,7 +1,10 @@
-.PHONY: install lint typecheck test check
+.PHONY: install data lint typecheck test check
 
 install:
 	uv sync --locked
+
+data:
+	uv run python -m rule_out.data
 
 lint:
 	uv run ruff check .
