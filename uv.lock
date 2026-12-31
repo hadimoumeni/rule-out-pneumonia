@@ -1567,7 +1567,7 @@ wheels = [
 ]
 
 [[package]]
-name = "rule-out"
+name = "rule-out-pneumonia"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

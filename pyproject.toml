@@ -1,5 +1,5 @@
 [project]
-name = "rule-out"
+name = "rule-out-pneumonia"
 version = "0.1.0"
 description = "Does a chest X-ray model's promised miss rate hold on new data, and how many local labels repair it?"
 license = "MIT"
