@@ -1,0 +1,14 @@
+data_root: data
+image_size: 64
+subset: null
+seeds: [0, 1, 2, 3, 4]
+out_dir: runs/default
+
+train:
+  epochs: 40
+  batch_size: 128
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  patience: 8
+  max_rotation_deg: 10.0
+  max_shift: 0.05

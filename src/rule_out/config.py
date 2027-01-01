@@ -1,0 +1,30 @@
+"""Study settings, read from a YAML file in configs/."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+
+from rule_out.model import TrainConfig
+
+
+@dataclass(frozen=True)
+class Config:
+    data_root: Path
+    image_size: int
+    subset: int | None  # cap on images per split, for smoke runs
+    seeds: list[int]
+    out_dir: Path
+    train: TrainConfig
+
+
+def load_config(path: Path) -> Config:
+    raw = yaml.safe_load(path.read_text())
+    return Config(
+        data_root=Path(raw["data_root"]),
+        image_size=int(raw["image_size"]),
+        subset=raw.get("subset"),
+        seeds=[int(s) for s in raw["seeds"]],
+        out_dir=Path(raw["out_dir"]),
+        train=TrainConfig(**raw["train"]),
+    )

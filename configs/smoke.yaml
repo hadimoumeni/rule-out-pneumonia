@@ -1,0 +1,15 @@
+# Tiny run to check the pipeline end to end in a few minutes. Numbers are meaningless.
+data_root: data
+image_size: 28
+subset: 256
+seeds: [0, 1]
+out_dir: runs/smoke
+
+train:
+  epochs: 2
+  batch_size: 64
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  patience: 2
+  max_rotation_deg: 10.0
+  max_shift: 0.05

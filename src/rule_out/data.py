@@ -104,6 +104,14 @@ def load_external(size: int, root: Path) -> dict[str, Split]:
     return splits
 
 
+def subsample(split: Split, n: int | None, seed: int = SPLIT_SEED) -> Split:
+    """Random subset of at most n images, or the split unchanged when n is None."""
+    if n is None or n >= len(split.labels):
+        return split
+    idx = np.sort(np.random.default_rng(seed).choice(len(split.labels), n, replace=False))
+    return Split(split.name, split.images[idx], split.labels[idx])
+
+
 def class_counts(splits: list[Split]) -> dict[str, dict[str, int]]:
     return {
         s.name: {"negative": int((s.labels == 0).sum()), "positive": int((s.labels == 1).sum())}
