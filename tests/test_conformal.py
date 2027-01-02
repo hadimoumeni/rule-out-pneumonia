@@ -11,6 +11,7 @@ Decision = conformal.Decision
 Thresholds = conformal.Thresholds
 fit_thresholds = conformal.fit_thresholds
 decide = conformal.decide
+miss_rate_beta = conformal.miss_rate_beta
 
 
 def _scores(rng: np.random.Generator, n_pos: int, n_neg: int) -> tuple[np.ndarray, np.ndarray]:
@@ -112,3 +113,24 @@ def test_decisions_are_exhaustive_and_exclusive() -> None:
         assert got.shape == scores.shape
         assert set(np.unique(got)) <= {int(d) for d in Decision}
         np.testing.assert_array_equal(got, _rule(scores, t))
+
+
+def test_miss_rate_across_calibration_draws_follows_beta() -> None:
+    from scipy import stats
+    from scipy.special import ndtr
+
+    rng = np.random.default_rng(4)
+    alpha, n_pos = 0.05, 99
+    below = np.empty(3000)
+    for i in range(len(below)):
+        t = fit_thresholds(*_scores(rng, n_pos, 50), alpha=alpha)
+        below[i] = ndtr(t.t_pos - 1.0)  # exact P(score < t_pos) for a N(1, 1) positive
+
+    theory = miss_rate_beta(alpha, n_pos)
+    assert theory is not None
+    assert theory.mean() <= alpha
+    assert stats.kstest(below, theory.cdf).pvalue > 0.01
+
+
+def test_miss_rate_beta_is_none_when_k_is_zero() -> None:
+    assert miss_rate_beta(0.05, 10) is None
