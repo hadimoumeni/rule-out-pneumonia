@@ -90,6 +90,8 @@ def shift_alarm(
     (their own estimation noise), draw a same-sized target from the fitted mixture, and
     recompute the statistic.
     """
+    if 1 / (n_null + 1) >= 1 - level:
+        raise ValueError(f"{n_null} null draws cannot reach a p-value below {1 - level:g}")
     rng = np.random.default_rng(seed)
     pos, neg = calib_scores[calib_labels == 1], calib_scores[calib_labels == 0]
     statistic, prevalence = mixture_ks(target, pos, neg)

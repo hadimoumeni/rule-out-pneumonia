@@ -53,3 +53,10 @@ def test_alarm_fires_when_positives_look_different() -> None:
     scores, labels = _calibration(rng)
     target = np.concatenate([rng.normal(0, 1, 1000), rng.normal(-2, 1, 4000)])
     assert shift_alarm(target, scores, labels, n_null=100).alarm
+
+
+def test_alarm_rejects_too_few_null_draws_for_its_level() -> None:
+    rng = np.random.default_rng(3)
+    scores, labels = _calibration(rng)
+    with pytest.raises(ValueError, match="cannot reach"):
+        shift_alarm(scores, scores, labels, n_null=50, level=0.99)
