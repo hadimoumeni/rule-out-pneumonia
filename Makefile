@@ -8,6 +8,7 @@ data:
 
 smoke:
 	uv run python scripts/train.py --config configs/smoke.yaml
+	uv run python scripts/evaluate.py --config configs/smoke.yaml
 
 lint:
 	uv run ruff check .

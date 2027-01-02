@@ -3,6 +3,7 @@ image_size: 64
 subset: null
 seeds: [0, 1, 2, 3, 4]
 out_dir: runs/default
+reports_dir: reports/default
 
 train:
   epochs: 40
@@ -12,3 +13,10 @@ train:
   patience: 8
   max_rotation_deg: 10.0
   max_shift: 0.05
+
+eval:
+  alpha: 0.05
+  beta: 0.10
+  alpha_grid: [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16, 0.17, 0.18, 0.19, 0.20]
+  n_bootstrap: 2000
+  single_seed: 0
