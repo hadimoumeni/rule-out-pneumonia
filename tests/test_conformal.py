@@ -134,3 +134,15 @@ def test_miss_rate_across_calibration_draws_follows_beta() -> None:
 
 def test_miss_rate_beta_is_none_when_k_is_zero() -> None:
     assert miss_rate_beta(0.05, 10) is None
+
+
+def test_t_pos_ignores_negatives_so_prevalence_cannot_move_it() -> None:
+    rng = np.random.default_rng(5)
+    scores, labels = _scores(rng, n_pos=200, n_neg=50)
+    more_negatives = np.concatenate([scores, rng.normal(-1.0, 1.0, 5000)])
+    more_labels = np.concatenate([labels, np.zeros(5000, dtype=np.int64)])
+
+    few = fit_thresholds(scores, labels)
+    many = fit_thresholds(more_negatives, more_labels)
+
+    assert few.t_pos == many.t_pos
