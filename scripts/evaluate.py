@@ -9,16 +9,19 @@ import numpy as np
 import torch
 
 from rule_out.config import Config, load_config
-from rule_out.data import Split, load_source
+from rule_out.data import Split, load_external, load_source
 from rule_out.experiments import (
     Logits,
     add_ensemble,
     baseline,
     decision_rates,
+    label_free_alarm,
     promise_vs_reality,
     seed_summary,
+    stress_test,
 )
 from rule_out.model import load_model, pick_device, predict_logits, to_tensor
+from rule_out.shift import corrupt
 
 
 def collect_logits(cfg: Config, splits: list[Split], device: torch.device) -> Logits:
@@ -54,8 +57,8 @@ def run_baseline(cfg: Config, logits: Logits, labels: dict[str, np.ndarray]) -> 
         )
 
 
-def run_promise(cfg: Config, logits: Logits, labels: dict[str, np.ndarray]) -> None:
-    e, test, calib = cfg.eval, "source/test", "source/calib"
+def run_promise(cfg: Config, logits: Logits, labels: dict[str, np.ndarray], test: str) -> None:
+    e, calib = cfg.eval, "source/calib"
     models = [f"seed{e.single_seed}", "ensemble"]
     curves = promise_vs_reality(logits, labels, models, test, e.alpha_grid, e.beta, e.n_bootstrap)
     at_alpha = {
@@ -74,8 +77,9 @@ def run_promise(cfg: Config, logits: Logits, labels: dict[str, np.ndarray]) -> N
     seeds = {
         k: seed_summary(at_alpha, k) for k in ("miss_rate", "deferral_rate", "false_flag_rate")
     }
-    write(cfg.reports_dir / "experiment_b_source.json", {"curves": curves, "seed_summary": seeds})
-    print(f"\nB. promise vs reality on source/test (beta={e.beta})")
+    name = test.split("/")[0]
+    write(cfg.reports_dir / f"experiment_b_{name}.json", {"curves": curves, "seed_summary": seeds})
+    print(f"\nB. promise vs reality on {test} (beta={e.beta})")
     for model in models:
         row = next(r for r in curves[model] if np.isclose(r["alpha"], e.alpha))
         print(
@@ -88,18 +92,58 @@ def run_promise(cfg: Config, logits: Logits, labels: dict[str, np.ndarray]) -> N
     )
 
 
+def stress_splits(cfg: Config, test: Split) -> list[Split]:
+    return [
+        Split(f"stress/{kind}/{strength}", corrupt(test.images, kind, strength), test.labels)
+        for kind, strengths in cfg.eval.stress.items()
+        for strength in strengths
+    ]
+
+
+def run_stress(cfg: Config, logits: Logits, labels: dict[str, np.ndarray]) -> None:
+    e = cfg.eval
+    models = [f"seed{e.single_seed}", "ensemble"]
+    conditions = ["source/test", *(s for s in labels if s.startswith("stress/"))]
+    result = stress_test(logits, labels, models, conditions, e.alpha, e.beta, e.n_bootstrap)
+    write(cfg.reports_dir / "experiment_d.json", result)
+    print(f"\nD. stress test on source/test (alpha={e.alpha}), ensemble")
+    for condition, r in result["ensemble"].items():
+        print(f"  {condition:24s} miss {fmt(r['miss_rate'])}  defer {fmt(r['deferral_rate'])}")
+
+
+def run_alarm(cfg: Config, logits: Logits, labels: dict[str, np.ndarray]) -> None:
+    e = cfg.eval
+    targets = ["source/test", "external/recal"]
+    result = label_free_alarm(
+        logits, labels, "ensemble", targets, e.alarm_null_draws, e.alarm_level
+    )
+    write(cfg.reports_dir / "shift_alarm.json", result)
+    print(f"\nLabel-free shift alarm (ensemble, level {e.alarm_level})")
+    for target, r in result.items():
+        print(
+            f"  {target:16s} KS {r['statistic']:.3f}  p {r['p_value']:.3f}  "
+            f"alarm {r['alarm']}  prevalence fitted {r['prevalence']:.3f} "
+            f"true {r['true_prevalence']:.3f}"
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("configs/default.yaml"))
     cfg = load_config(parser.parse_args().config)
 
     source = load_source(cfg.image_size, cfg.data_root)
-    splits = [source["tune"], source["calib"], source["test"]]
+    external = load_external(cfg.image_size, cfg.data_root)
+    splits = [source["tune"], source["calib"], source["test"], *external.values()]
+    splits += stress_splits(cfg, source["test"])
     logits = collect_logits(cfg, splits, pick_device())
     labels = {s.name: s.labels for s in splits}
 
     run_baseline(cfg, logits, labels)
-    run_promise(cfg, logits, labels)
+    run_promise(cfg, logits, labels, "source/test")
+    run_promise(cfg, logits, labels, "external/test")
+    run_stress(cfg, logits, labels)
+    run_alarm(cfg, logits, labels)
 
 
 if __name__ == "__main__":

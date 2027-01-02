@@ -15,6 +15,9 @@ class EvalConfig:
     alpha_grid: list[float]
     n_bootstrap: int
     single_seed: int  # fixed in advance, never picked by performance
+    stress: dict[str, list[float]]  # corruption -> strengths
+    alarm_null_draws: int
+    alarm_level: float
 
 
 @dataclass(frozen=True)

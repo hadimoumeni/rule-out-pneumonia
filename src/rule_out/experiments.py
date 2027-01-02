@@ -23,6 +23,7 @@ from rule_out.metrics import (
     sensitivity,
     specificity,
 )
+from rule_out.shift import shift_alarm
 
 Logits = dict[str, dict[str, np.ndarray]]
 Labels = dict[str, np.ndarray]
@@ -119,4 +120,56 @@ def promise_vs_reality(
             for alpha in alpha_grid
         ]
         for model in models
+    }
+
+
+def stress_test(
+    logits: Logits,
+    labels: Labels,
+    models: list[str],
+    conditions: list[str],
+    alpha: float,
+    beta: float,
+    n_boot: int,
+) -> dict[str, dict[str, Any]]:
+    """Experiment D: corrupted copies of a test split, thresholds from clean calib."""
+    calib = "source/calib"
+    return {
+        model: {
+            condition: decision_rates(
+                logits[model][condition],
+                labels[condition],
+                logits[model][calib],
+                labels[calib],
+                alpha,
+                beta,
+                n_boot,
+            )
+            for condition in conditions
+        }
+        for model in models
+    }
+
+
+def label_free_alarm(
+    logits: Logits,
+    labels: Labels,
+    model: str,
+    targets: list[str],
+    n_null: int,
+    level: float,
+) -> dict[str, dict[str, Any]]:
+    """Shift alarm from unlabelled target scores. Target labels are only used to report
+    the true prevalence next to the fitted one."""
+    calib = "source/calib"
+    return {
+        target: {
+            **asdict(
+                shift_alarm(
+                    logits[model][target], logits[model][calib], labels[calib], n_null, level
+                )
+            ),
+            "true_prevalence": float(labels[target].mean()),
+        }
+        for target in targets
     }
